@@ -1,7 +1,7 @@
 [project]
 description = "Pulumi stack for only-agent on Cloud Run"
 name = "only-agent-deploy"
-version = "1.0.0"
+version = "1.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "pulumi>=3.279.0",
