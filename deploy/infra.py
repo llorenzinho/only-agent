@@ -58,7 +58,7 @@ def stack(
             service_account=sa.email,
             timeout='60s',
             max_instance_request_concurrency=40,
-            scaling=gcp.cloudrunv2.ServiceTemplateScalingArgs(min_instance_count=0, max_instance_count=2),
+            scaling=gcp.cloudrunv2.ServiceTemplateScalingArgs(min_instance_count=0, max_instance_count=1),
             containers=[
                 gcp.cloudrunv2.ServiceTemplateContainerArgs(
                     image=image_ref,
