@@ -29,7 +29,8 @@ function load(): Message[] {
 const describe = ({ name, description, parameters }: HostTool) => ({ name, description, parameters });
 
 async function runTool(tool: HostTool, args: Record<string, unknown>, confirm: (text: string) => Promise<boolean>) {
-  if (tool.confirm && !(await confirm(tool.confirm))) return 'denied by user';
+  const text = typeof tool.confirm === 'function' ? tool.confirm(args) : tool.confirm;
+  if (text && !(await confirm(text))) return 'denied by user';
   try {
     const out = await tool.handler(args);
     return out === undefined ? 'ok' : typeof out === 'string' ? out : JSON.stringify(out);

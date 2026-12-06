@@ -28,7 +28,7 @@ function makeHost(overrides: Partial<Host> = {}): Host {
         name: 'open_link',
         description: 'Open a link',
         parameters: { type: 'object', properties: { url: { type: 'string' } } },
-        confirm: 'Open GitHub?',
+        confirm: ({ url }) => `Open ${String(url)}?`,
         handler: vi.fn(() => undefined),
       },
     ],
@@ -75,7 +75,7 @@ test('confirm-gated tool: deny skips the handler and tells the agent', async () 
   act(() => {
     done = result.current.send('open github');
   });
-  await waitFor(() => expect(result.current.pendingConfirm?.text).toBe('Open GitHub?'));
+  await waitFor(() => expect(result.current.pendingConfirm?.text).toBe('Open https://github.com?'));
   act(() => result.current.pendingConfirm!.resolve(false));
   await act(() => done);
 

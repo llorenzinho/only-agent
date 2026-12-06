@@ -5,8 +5,8 @@ export type HostTool = {
   description: string;
   /** JSON Schema for the arguments. */
   parameters: Record<string, unknown>;
-  /** When set, the visitor must allow the call; the text says what it does. */
-  confirm?: string;
+  /** When set, the visitor must allow the call; the text says what it does (built from the call's args if a function). */
+  confirm?: string | ((args: Record<string, unknown>) => string);
   handler: (args: Record<string, unknown>) => unknown;
 };
 
