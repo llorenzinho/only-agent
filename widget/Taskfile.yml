@@ -1,0 +1,21 @@
+version: '3'
+
+tasks:
+  setup:
+    cmds: [mise x -- pnpm install]
+  install:
+    cmds: [mise x -- pnpm install --frozen-lockfile]
+  dev:
+    desc: Widget playground (fake host page) against the local agent
+    cmds: [mise x -- pnpm dev]
+  typecheck:
+    cmds: [mise x -- pnpm typecheck]
+  test:
+    cmds: [mise x -- pnpm test]
+  build:
+    cmds: [mise x -- pnpm build]
+  check:
+    cmds:
+      - task: typecheck
+      - task: test
+      - task: build

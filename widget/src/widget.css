@@ -1,0 +1,447 @@
+/* Soft neo-brutalism, as on the portfolio (src/styles/globals.css): ink borders, hard offset shadows,
+   rounded corners, pastel fills, dotted paper. Every token falls back to the host's own variable first,
+   so on the portfolio it matches exactly; other hosts get the same look, or override --oa-*. */
+:host {
+  --oa-paper: var(--paper, #fff6e9);
+  --oa-card: var(--card, #fffdf8);
+  --oa-ink: var(--ink, #1a1a1a);
+  --oa-muted: var(--muted, #4d4a45);
+  --oa-accent: var(--lilac, #c9b6ff);
+  --oa-user: var(--butter, #ffe27a);
+  --oa-tired: var(--sky, #8fd3ff);
+  --oa-error: var(--pink, #ff9ecf);
+  --oa-border-w: var(--border-w, 2.5px);
+  --oa-shadow: 6px 6px 0 var(--oa-ink);
+  --oa-shadow-sm: 3px 3px 0 var(--oa-ink);
+  /* @font-face is document-level: fonts the host loads work in here too. */
+  --oa-font: 'Space Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
+  --oa-display: 'Bricolage Grotesque Variable', 'Space Grotesk Variable', sans-serif;
+  --oa-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  /* ui-sdk components inside the widget use the same tokens. */
+  --ui-background: var(--oa-card);
+  --ui-foreground: var(--oa-ink);
+  --ui-border: var(--oa-ink);
+  --ui-input: var(--oa-ink);
+  --ui-primary: var(--oa-ink);
+  --ui-primary-foreground: var(--oa-paper);
+  --ui-ring: var(--oa-ink);
+  --ui-radius: 0.75rem;
+  --ui-font-sans: var(--oa-font);
+
+  all: initial;
+  font-family: var(--oa-font);
+  color: var(--oa-ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-color: var(--oa-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--oa-ink);
+  outline-offset: 3px;
+}
+
+.oa-root {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1rem;
+  font: 0.9375rem/1.45 var(--oa-font);
+}
+
+.oa-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Buttons: same as the portfolio's [data-slot='button']. */
+[data-slot='button'] {
+  border: var(--oa-border-w) solid var(--oa-ink);
+  border-radius: 0.75rem;
+  font-family: var(--oa-font);
+  font-weight: 600;
+  box-shadow: var(--oa-shadow-sm);
+  cursor: pointer;
+}
+
+.oa-launcher {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  padding: 0.45rem;
+  border-radius: 999px;
+  background: var(--oa-accent);
+}
+.oa-launcher:has(.oa-robot--tired) {
+  background: var(--oa-tired);
+}
+.oa-launcher__icon {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.oa-close {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: var(--oa-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* Panel: the portfolio's .brutal card. */
+.oa-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, calc(100vw - 2.5rem));
+  height: min(36rem, calc(100dvh - 7rem));
+  background: var(--oa-card);
+  border: var(--oa-border-w) solid var(--oa-ink);
+  border-radius: 1.125rem;
+  box-shadow: var(--oa-shadow);
+  overflow: hidden;
+}
+
+.oa-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--oa-accent);
+  border-bottom: var(--oa-border-w) solid var(--oa-ink);
+}
+.oa-header .oa-robot {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+/* Terminal prompt, like the portfolio's hero terminal. */
+.oa-header h2 {
+  margin: 0;
+  font: 700 0.95rem/1.1 var(--oa-mono);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Dotted paper. */
+.oa-messages {
+  flex: 1;
+  margin: 0;
+  padding: 1rem 0.9rem;
+  list-style: none;
+  /* Scrolls (wheel, touch) but shows no scrollbars; nothing may overflow sideways. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background-color: var(--oa-paper);
+  background-image: radial-gradient(rgb(26 26 26 / 0.12) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.oa-messages::-webkit-scrollbar {
+  display: none;
+}
+.oa-msg {
+  max-width: 85%;
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  border: 2px solid var(--oa-ink);
+  border-radius: 0.75rem;
+  box-shadow: var(--oa-shadow-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.oa-msg--assistant {
+  align-self: flex-start;
+  background: var(--oa-card);
+  border-bottom-left-radius: 0.2rem;
+}
+.oa-msg--user {
+  align-self: flex-end;
+  background: var(--oa-user);
+  border-bottom-right-radius: 0.2rem;
+}
+.oa-msg--error {
+  align-self: center;
+  background: var(--oa-error);
+}
+
+/* Markdown in agent messages: neo-brutalist, never wider than the bubble. */
+.oa-md {
+  white-space: normal;
+}
+.oa-md > :first-child {
+  margin-top: 0;
+}
+.oa-md > :last-child {
+  margin-bottom: 0;
+}
+.oa-md p,
+.oa-md ul,
+.oa-md ol,
+.oa-md pre,
+.oa-md table,
+.oa-md blockquote {
+  margin: 0.45rem 0;
+}
+.oa-md ul,
+.oa-md ol {
+  padding-left: 1.2rem;
+}
+.oa-md li + li {
+  margin-top: 0.2rem;
+}
+.oa-md strong {
+  font-weight: 700;
+}
+.oa-md a {
+  color: var(--oa-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+  font-weight: 600;
+}
+.oa-md a:hover {
+  background: var(--oa-user);
+}
+.oa-md code {
+  padding: 0 0.3rem;
+  border: 1.5px solid var(--oa-ink);
+  border-radius: 0.35rem;
+  background: var(--oa-paper);
+  font: 0.85em var(--oa-mono);
+}
+.oa-md pre {
+  padding: 0.5rem 0.65rem;
+  border: 2px solid var(--oa-ink);
+  border-radius: 0.6rem;
+  background: var(--oa-paper);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.oa-md pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.oa-md table {
+  display: block;
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85em;
+}
+.oa-md th,
+.oa-md td {
+  padding: 0.2rem 0.4rem;
+  border: 1.5px solid var(--oa-ink);
+  overflow-wrap: anywhere;
+}
+.oa-md th {
+  background: var(--oa-accent);
+}
+.oa-md blockquote {
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--oa-ink);
+  color: var(--oa-muted);
+}
+.oa-md h1,
+.oa-md h2,
+.oa-md h3 {
+  margin: 0.6rem 0 0.3rem;
+  font: 800 1rem/1.2 var(--oa-display);
+}
+.oa-md hr {
+  border: 0;
+  border-top: 2px dashed var(--oa-ink);
+}
+
+/* Confirm: the portfolio's .sticker. */
+.oa-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: var(--oa-border-w) solid var(--oa-ink);
+  border-radius: 0.6rem;
+  background: var(--oa-user);
+  box-shadow: var(--oa-shadow-sm);
+  font-weight: 700;
+}
+.oa-confirm p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.oa-confirm [data-slot='button'] {
+  padding: 0.3rem 0.9rem;
+  background: var(--oa-card);
+}
+.oa-confirm [data-variant='solid'] {
+  background: var(--oa-ink);
+  color: var(--oa-paper);
+}
+
+.oa-typing {
+  display: flex;
+  gap: 0.3rem;
+  padding: 0.5rem 0.2rem;
+}
+.oa-typing span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid var(--oa-ink);
+  border-radius: 50%;
+  background: var(--oa-accent);
+  animation: oa-bounce 0.9s infinite;
+}
+.oa-typing span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.oa-typing span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.oa-composer {
+  padding: 0.75rem;
+  background: var(--oa-card);
+  border-top: var(--oa-border-w) solid var(--oa-ink);
+}
+.oa-field textarea {
+  display: block;
+  width: 100%;
+  max-height: 8rem;
+  padding: 0.55rem 0.8rem;
+  border: var(--oa-border-w) solid var(--oa-ink);
+  border-radius: 0.75rem;
+  background: var(--oa-card);
+  box-shadow: var(--oa-shadow-sm);
+  color: var(--oa-ink);
+  font: inherit;
+  resize: none;
+}
+.oa-field textarea::placeholder {
+  color: var(--oa-muted);
+}
+
+/* Robot */
+.oa-robot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.oa-robot__head {
+  fill: var(--oa-card);
+  stroke: var(--oa-ink);
+  stroke-width: 3;
+}
+.oa-robot__ear,
+.oa-robot__bulb {
+  fill: var(--oa-user);
+  stroke: var(--oa-ink);
+  stroke-width: 2;
+}
+.oa-robot__line,
+.oa-robot__smile {
+  fill: none;
+  stroke: var(--oa-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.oa-robot__eyes {
+  fill: var(--oa-ink);
+  transform-origin: 32px 30px;
+  animation: oa-blink 4s infinite;
+}
+.oa-robot--tired .oa-robot__eyes {
+  animation: none;
+  transform: scaleY(0.35) translateY(8px);
+}
+.oa-robot__lid {
+  fill: var(--oa-card);
+  animation: oa-droop 3s ease-in-out infinite;
+}
+.oa-robot__yawn {
+  fill: var(--oa-ink);
+  transform-origin: 32px 42px;
+  animation: oa-yawn 3s ease-in-out infinite;
+}
+.oa-robot--tired {
+  transform-origin: 50% 90%;
+  animation: oa-sway 3s ease-in-out infinite;
+}
+.oa-robot--tired .oa-robot__bulb {
+  fill: #ccc;
+}
+.oa-robot__zzz text {
+  font: 700 9px var(--oa-display);
+  fill: var(--oa-ink);
+  animation: oa-zzz 2.4s ease-in infinite;
+}
+.oa-robot__zzz text:nth-child(2) {
+  animation-delay: 1.2s;
+}
+
+@keyframes oa-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes oa-droop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+@keyframes oa-yawn {
+  0%, 60%, 100% { transform: scale(0.6, 0.4); }
+  75% { transform: scale(1.2, 1.6); }
+}
+@keyframes oa-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes oa-zzz {
+  0% { opacity: 0; transform: translate(0, 4px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(4px, -8px); }
+}
+@keyframes oa-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* Motion's reducedMotion="user" handles the panel/messages/buttons; these are the CSS loops. */
+@media (prefers-reduced-motion: reduce) {
+  .oa-robot,
+  .oa-robot *,
+  .oa-typing span {
+    animation: none !important;
+  }
+}
+@media (max-width: 480px) {
+  .oa-root {
+    right: 0.75rem;
+    bottom: 0.75rem;
+  }
+  .oa-panel {
+    width: calc(100vw - 1.5rem);
+    height: calc(100dvh - 6.5rem);
+  }
+}

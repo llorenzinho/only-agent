@@ -1,0 +1,6 @@
+name: only-agent
+description: only-agent on Cloud Run (private; called by the goserve gateway)
+runtime:
+  name: python
+  options:
+    toolchain: uv

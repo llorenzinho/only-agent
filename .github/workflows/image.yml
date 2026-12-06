@@ -1,0 +1,80 @@
+# Builds the image and pushes it to Artifact Registry:
+#   <GCP_REGION>-docker.pkg.dev/<GCP_PROJECT>/<AR_REPOSITORY>/<IMAGE_NAME>:<tag>
+# Release tags only: there is no :latest, deploys pin the digest (task deploy:up).
+#
+# Runs when called by release-please, or by hand: gh workflow run image.yml -f tag=v0.1.0
+#
+# Auth is Workload Identity Federation. Repository *variables* (not secrets):
+# GCP_PROJECT, GCP_REGION, AR_REPOSITORY, IMAGE_NAME, WIF_PROVIDER, WIF_SERVICE_ACCOUNT.
+name: image
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build (e.g. v0.1.0)
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: image-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and push
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      IMAGE_BASE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/${{ vars.AR_REPOSITORY }}/${{ vars.IMAGE_NAME }}
+    steps:
+      - name: Check tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a release tag: $TAG"; exit 1; }
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE_BASE }}:${{ env.TAG }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Summary
+        run: |
+          {
+            echo "### Image pushed"
+            echo
+            echo '```'
+            echo "${IMAGE_BASE}:${TAG}"
+            echo "${IMAGE_BASE}@${{ steps.build.outputs.digest }}"
+            echo '```'
+            echo
+            echo "Deploy it from a maintainer's machine: \`task deploy:preview && task deploy:up\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,26 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # The deploy CLI is only needed on a maintainer's laptop.
+      MISE_DISABLE_TOOLS: pulumi
+    steps:
+      - uses: actions/checkout@v7
+      # Installs python, uv, node, pnpm, task and gitleaks at the versions pinned in mise.toml.
+      - uses: jdx/mise-action@v5
+      - name: Install, lint, typecheck, test, build, scan for secrets
+        run: task ci

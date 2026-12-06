@@ -1,0 +1,27 @@
+version: '3'
+
+tasks:
+  setup:
+    cmds: [mise x -- uv sync]
+  install:
+    cmds: [mise x -- uv sync --frozen]
+  dev:
+    desc: Run the agent service with reload
+    cmds: [mise x -- uv run uvicorn only_agent.app:create_app --factory --reload --port 8000]
+  lint:
+    cmds:
+      - mise x -- uv run ruff check .
+      - mise x -- uv run ruff format --check .
+  fmt:
+    cmds:
+      - mise x -- uv run ruff check --fix .
+      - mise x -- uv run ruff format .
+  typecheck:
+    cmds: [mise x -- uv run pyright]
+  test:
+    cmds: [mise x -- uv run pytest -q]
+  check:
+    cmds:
+      - task: lint
+      - task: typecheck
+      - task: test

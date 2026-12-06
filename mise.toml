@@ -1,0 +1,8 @@
+[tools]
+python = "3.14.10"
+uv = "0.13.13"
+node = "26.13.1"
+pnpm = "11.5.2"
+task = "3.54.0"
+pulumi = "3.279.0"
+gitleaks = "8.30.1"

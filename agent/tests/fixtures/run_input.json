@@ -1,0 +1,20 @@
+{
+  "threadId": "demo-thread",
+  "runId": "demo-run",
+  "state": { "section": "top", "lang": "en" },
+  "messages": [{ "id": "u1", "role": "user", "content": "What has Lorenzo built with Kargo?" }],
+  "tools": [
+    {
+      "name": "scroll_to_section",
+      "description": "Scroll the page to a section",
+      "parameters": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"] }
+    }
+  ],
+  "context": [
+    {
+      "description": "portfolio",
+      "value": "{\"projects\":[{\"id\":\"kargo\",\"name\":\"kargo-patterns\",\"tags\":[\"Kargo\",\"Argo CD\"]}],\"jobs\":[]}"
+    }
+  ],
+  "forwardedProps": {}
+}

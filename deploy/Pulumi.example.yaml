@@ -1,0 +1,9 @@
+# Copy to Pulumi.prod.yaml (gitignored) and fill in your values.
+config:
+  gcp:project: <project-id>
+  gcp:region: europe-west1
+  # Who may call the service: the gateway's runtime service account. Never allUsers.
+  only-agent:invokers:
+    - serviceAccount:<gateway-sa>@<project-id>.iam.gserviceaccount.com
+  only-agent:llmModel: google:gemini-3.5-flash-lite
+  only-agent:dailyTokenBudget: "500000"
