@@ -43,6 +43,12 @@ The widget derives the agent URL from its own `src`: it strips `/widget/v1/widge
 | `onState(s)` | Receives the agent's `STATE_SNAPSHOT`, e.g. which card to highlight. |
 | `context` | Sent as AG-UI `context`, e.g. public page content the agent can look up. |
 
+On phones (≤480px) the chat opens as a bottom sheet over the lower 55% of the screen. While it is open, the widget sets `--only-agent-inset` (its height in px) on `<html>`. Use it so that what the agent scrolls to lands above the sheet:
+
+```css
+html { scroll-padding-bottom: var(--only-agent-inset, 0px); }
+```
+
 Agent output is treated as untrusted: markdown is rendered without raw HTML.
 
 ## Releases

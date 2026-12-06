@@ -4,6 +4,7 @@ import { Field, FieldLabel } from '@ui-sdk/react/field';
 import { Textarea } from '@ui-sdk/react/textarea';
 import { AnimatePresence, domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { strings, type Strings } from './i18n';
 import { Markdown } from './Markdown';
 import { enter, pop, press, swap } from './motion';
@@ -13,6 +14,9 @@ import { type PendingConfirm, useAgUi } from './useAgUi';
 type Props = { agent: AbstractAgent; quotaUrl: string };
 
 const text = (m: Message) => (typeof m.content === 'string' ? m.content : '');
+const touch = () => matchMedia('(pointer: coarse)').matches;
+/** Same breakpoint as widget.css: the panel becomes a bottom sheet. */
+const sheet = () => matchMedia('(max-width: 480px)').matches;
 
 /** Same Motion setup as the portfolio's MotionProvider: lazy features, honour reduced motion. */
 export function Chat(props: Props) {
@@ -32,7 +36,8 @@ function ChatInner({ agent, quotaUrl }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   const close = () => {
-    setOpen(false);
+    // Commit first: on phones the launcher is hidden while open, and a hidden button can't take focus.
+    flushSync(() => setOpen(false));
     rootRef.current?.querySelector<HTMLElement>('.oa-launcher')?.focus();
   };
   const resting =
@@ -41,7 +46,7 @@ function ChatInner({ agent, quotaUrl }: Props) {
       : null;
 
   return (
-    <div className="oa-root" ref={rootRef}>
+    <div className={open ? 'oa-root oa-root--open' : 'oa-root'} ref={rootRef}>
       <AnimatePresence>{open && <Panel key="panel" t={t} chat={chat} onClose={close} />}</AnimatePresence>
       <Button
         className="oa-launcher"
@@ -68,8 +73,10 @@ function Panel({ t, chat, onClose }: { t: Strings; chat: ReturnType<typeof useAg
   const listRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
-    panelRef.current?.querySelector('textarea')?.focus();
+    // On touch, focusing would pop the keyboard over the messages: wait for a tap.
+    if (!touch()) panelRef.current?.querySelector('textarea')?.focus();
   }, []);
+  useEffect(() => keepSheetAboveKeyboard(panelRef.current), []);
   useEffect(() => {
     listRef.current?.lastElementChild?.scrollIntoView({ block: 'end' });
   }, [messages, pendingConfirm, running]);
@@ -86,13 +93,15 @@ function Panel({ t, chat, onClose }: { t: Strings; chat: ReturnType<typeof useAg
       ref={panelRef}
       className="oa-panel"
       aria-label={t.panel}
-      style={{ transformOrigin: 'bottom right' }}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
       {...pop}
     >
       <header className="oa-header">
         <Robot tired={quota.exhausted} />
         <h2>{t.title}</h2>
+        <Button className="oa-header__close" render={<m.button {...press} />} aria-label={t.close} onClick={onClose}>
+          <CloseIcon />
+        </Button>
       </header>
       <ol className="oa-messages" ref={listRef} aria-live="polite">
         <li className="oa-msg oa-msg--assistant">{t.greeting}</li>
@@ -136,9 +145,13 @@ function Panel({ t, chat, onClose }: { t: Strings; chat: ReturnType<typeof useAg
             autoResize
             rows={1}
             maxLength={2000}
-            placeholder={t.placeholder}
+            enterKeyHint="send"
+            placeholder={touch() ? t.placeholderTouch : t.placeholder}
           />
         </Field>
+        <Button className="oa-send" render={<m.button {...press} />} aria-label={t.send} disabled={!draft.trim() || running} onClick={submit}>
+          <SendIcon />
+        </Button>
       </div>
     </m.section>
   );
@@ -155,6 +168,44 @@ function Confirm({ t, pending }: { t: Strings; pending: PendingConfirm }) {
         {t.deny}
       </Button>
     </m.li>
+  );
+}
+
+/**
+ * Phones only: keeps the bottom sheet above the on-screen keyboard (iOS and Android shrink only the visual
+ * viewport) and publishes its height as --only-agent-inset on <html>, so the host can scroll-padding past it.
+ * shortcut: the breakpoint is read once at open, rotating across 480px mid-chat keeps the old mode.
+ */
+function keepSheetAboveKeyboard(panel: HTMLElement | null) {
+  const root = panel?.parentElement;
+  if (!panel || !root || !sheet()) return;
+  const html = document.documentElement.style;
+  const vv = window.visualViewport;
+  const fit = () => {
+    if (!vv) return; // shortcut: no visualViewport (old browsers), the keyboard may cover the sheet.
+    root.style.setProperty('--oa-kb', `${Math.max(0, innerHeight - vv.height - vv.offsetTop)}px`);
+    root.style.setProperty('--oa-vvh', `${vv.height}px`);
+  };
+  const ro = new ResizeObserver(() => html.setProperty('--only-agent-inset', `${panel.offsetHeight}px`));
+  ro.observe(panel);
+  fit();
+  vv?.addEventListener('resize', fit);
+  vv?.addEventListener('scroll', fit);
+  return () => {
+    ro.disconnect();
+    vv?.removeEventListener('resize', fit);
+    vv?.removeEventListener('scroll', fit);
+    root.style.removeProperty('--oa-kb');
+    root.style.removeProperty('--oa-vvh');
+    html.removeProperty('--only-agent-inset');
+  };
+}
+
+function SendIcon() {
+  return (
+    <svg className="oa-send__icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7" />
+    </svg>
   );
 }
 
