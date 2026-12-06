@@ -1,6 +1,6 @@
 [project]
 name = "only-agent"
-version = "1.0.0"
+version = "1.1.0"
 description = "Pydantic AI + AG-UI portfolio agent with an embeddable chat widget"
 license = "MIT"
 requires-python = ">=3.14"

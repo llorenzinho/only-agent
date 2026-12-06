@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/llorenzinho/only-agent/compare/v1.0.0...v1.1.0) (2026-12-06)
+
+
+### Features
+
+* **widget:** mobile bottom sheet, send button, keyboard-safe composer ([807ba25](https://github.com/llorenzinho/only-agent/commit/807ba2517eeabb3ee7795e6284be1c5d6b136af8))
+
 ## 1.0.0 (2026-12-06)
 
 
