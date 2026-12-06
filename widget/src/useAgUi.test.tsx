@@ -83,6 +83,23 @@ test('confirm-gated tool: deny skips the handler and tells the agent', async () 
   expect(agent.inputs[1].messages.at(-1)).toMatchObject({ role: 'tool', content: 'denied by user' });
 });
 
+test('confirm returning empty text still asks (fails closed)', async () => {
+  const host = makeHost();
+  host.tools[1].confirm = () => '';
+  unregister = api.register(host);
+  const agent = new FakeAgent([() => toolCall('c1', 'open_link', { url: 'https://x' }), () => say('a2', 'ok')]);
+  const { result } = renderHook(() => useAgUi(agent, '/quota'));
+
+  let done!: Promise<void>;
+  act(() => {
+    done = result.current.send('open');
+  });
+  await waitFor(() => expect(result.current.pendingConfirm?.text).toBe('open_link({"url":"https://x"})?'));
+  act(() => result.current.pendingConfirm!.resolve(false));
+  await act(() => done);
+  expect(host.tools[1].handler).not.toHaveBeenCalled();
+});
+
 test('quota: fetched on mount and set by the CUSTOM event', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ exhausted: true, resets_at: '2099-01-01T00:00:00Z' }))));
   const agent = new FakeAgent([
