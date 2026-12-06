@@ -51,7 +51,3 @@ class Budget:
             if res.rowcount == 0:
                 s.add(TokenUsage(day=day, tokens=tokens))
             await s.commit()
-
-    async def exhaust(self) -> None:
-        """Provider said we're out (429): mark today as spent."""
-        await self.add(max(self.limit - await self.used(), 0))

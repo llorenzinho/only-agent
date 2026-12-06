@@ -1,8 +1,10 @@
 from datetime import date
+from typing import cast
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic_ai import ModelMessage, ModelResponse, TextPart
+from pydantic_ai import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.models.function import AgentInfo
 
@@ -52,7 +54,30 @@ def test_provider_429_becomes_joke(client: TestClient) -> None:
     kinds = [e['type'] for e in ev]
     assert 'RUN_ERROR' not in kinds and kinds[-1] == 'RUN_FINISHED'
     assert any(e['type'] == 'CUSTOM' and e['name'] == 'quota_exhausted' for e in ev)
-    assert client.get('/quota').json()['exhausted'] is True
+    # Not persisted: a per-minute 429 must not switch the bot off for the day.
+    assert client.get('/quota').json()['exhausted'] is False
+
+
+def test_a_429_echoed_in_another_error_is_not_a_quota_error(client: TestClient) -> None:
+    def bad_request(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        raise ModelHTTPError(400, 'gemini', {'error': 'you said: status_code: 429, RESOURCE_EXHAUSTED'})
+
+    with agent.override(model=streamed(bad_request)):
+        ev = sse_events(client.post('/run', json=run_input([user('hi')])).text)
+    assert ev[-1]['type'] == 'RUN_ERROR'
+
+
+def test_failed_runs_still_spend_the_budget(client: TestClient) -> None:
+    def loops(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        # Never answers: keeps calling a tool until the request limit stops the run with an error.
+        return ModelResponse(parts=[ToolCallPart('get_portfolio_content', {'section': 'projects'})])
+
+    with agent.override(model=streamed(loops)):
+        ev = sse_events(client.post('/run', json=run_input([user('hi')])).text)
+    assert ev[-1]['type'] == 'RUN_ERROR'
+    budget: budget_mod.Budget = cast(FastAPI, client.app).state.budget
+    assert client.portal is not None
+    assert client.portal.call(budget.used) > 0
 
 
 @pytest.mark.anyio

@@ -1,7 +1,7 @@
 """What the agent says when the free tokens are gone: canned jokes, zero LLM calls."""
 
 import random
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator
 from uuid import uuid4
 
 from ag_ui.core import (
@@ -61,20 +61,23 @@ async def exhausted_stream(run_input: RunAgentInput, lang: Lang) -> AsyncIterato
 
 
 def is_quota_error(message: str) -> bool:
-    # Provider errors only reach us as RUN_ERROR text; Gemini says 429 / RESOURCE_EXHAUSTED.
-    return '429' in message or 'RESOURCE_EXHAUSTED' in message
+    # Provider errors only reach us as RUN_ERROR text. Match the prefix Pydantic AI's ModelHTTPError writes,
+    # never a substring: the body after it can echo what the visitor typed.
+    return message.startswith('status_code: 429,')
 
 
 async def guard(
     events: AsyncIterator[BaseEvent],
     run_input: RunAgentInput,
     lang: Lang,
-    on_quota: Callable[[], Awaitable[None]],
 ) -> AsyncIterator[BaseEvent]:
-    """Pass events through, but turn a provider quota error into the joke + a clean RUN_FINISHED."""
+    """Pass events through, but turn a provider 429 into the joke + a clean RUN_FINISHED.
+
+    Nothing is persisted: a 429 is often Gemini's per-minute limit, and marking the whole day as spent would let
+    anyone switch the bot off for a day by flooding it. The next run simply tries again.
+    """
     async for e in events:
         if isinstance(e, RunErrorEvent) and is_quota_error(e.message):
-            await on_quota()
             for j in joke_events(lang):
                 yield j
             yield RunFinishedEvent(thread_id=run_input.thread_id, run_id=run_input.run_id)

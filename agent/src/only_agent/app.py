@@ -1,16 +1,17 @@
+import asyncio
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from importlib.metadata import version
 from typing import Any
 
-from ag_ui.core import RunAgentInput
+from ag_ui.core import BaseEvent, RunAgentInput
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
-from pydantic_ai.run import AgentRunResult
 from pydantic_ai.ui.ag_ui import AGUIAdapter
-from pydantic_ai.usage import UsageLimits
+from pydantic_ai.usage import RunUsage, UsageLimits
 
 from . import quota
 from .agent import Deps, agent
@@ -28,7 +29,11 @@ def validate_input(ri: RunAgentInput, s: Settings) -> tuple[PortfolioContent, Pa
     """Trust boundary: everything in RunAgentInput comes from the browser."""
     if len(ri.messages) > s.max_messages:
         raise ValueError(f'Too many messages (max {s.max_messages}).')
+    if len(ri.tools or []) > s.max_tools:
+        raise ValueError(f'Too many tools (max {s.max_tools}).')
     for m in ri.messages:
+        if m.role not in ('user', 'assistant', 'tool'):  # system/developer would rewrite the agent's instructions
+            raise ValueError(f'Message role not allowed: {m.role}.')
         if m.role == 'user' and len(str(m.content)) > s.max_message_chars:
             raise ValueError(f'Message too long (max {s.max_message_chars} chars).')
     raw = next((c.value for c in ri.context or [] if c.description == 'portfolio'), '{}')
@@ -83,6 +88,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post('/run')
     async def run(request: Request) -> Response:
+        # Caps everything the client sends (history, tools, context), not just the visitor's own messages.
+        if int(request.headers.get('content-length') or 0) > settings.max_body_bytes or (
+            len(await request.body()) > settings.max_body_bytes
+        ):
+            raise HTTPException(413, f'Request too large (max {settings.max_body_bytes} bytes).')
         try:
             adapter = await AGUIAdapter[Deps, str].from_request(request, agent=agent)
             content, state = validate_input(adapter.run_input, settings)
@@ -94,17 +104,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if await budget.is_exhausted():
             return adapter.streaming_response(quota.exhausted_stream(adapter.run_input, state.lang))
 
-        async def count_tokens(result: AgentRunResult[Any]) -> None:
-            await budget.add(result.usage.total_tokens)
-
+        usage = RunUsage()  # filled in by the run as each model request finishes
         events = adapter.run_stream(
             deps=Deps(state=state, content=content),
             model=settings.llm_model,
             usage_limits=UsageLimits(request_limit=settings.request_limit),
             timeout=settings.run_timeout_s,
-            on_complete=count_tokens,
+            usage=usage,
         )
-        return adapter.streaming_response(quota.guard(events, adapter.run_input, state.lang, budget.exhaust))
+
+        async def counted() -> AsyncIterator[BaseEvent]:
+            try:
+                async for e in quota.guard(events, adapter.run_input, state.lang):
+                    yield e
+            finally:
+                # Every exit spends the budget: success, error, usage limit, timeout, client gone.
+                if usage.total_tokens:
+                    await asyncio.shield(budget.add(usage.total_tokens))
+
+        return adapter.streaming_response(counted())
 
     app.mount('/widget', StaticFiles(directory=settings.widget_dir, check_dir=False), name='widget')
     return app

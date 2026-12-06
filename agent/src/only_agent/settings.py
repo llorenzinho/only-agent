@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     max_message_chars: int = 2000
     max_messages: int = 40
     max_context_bytes: int = 64_000
+    max_body_bytes: int = 160_000
+    max_tools: int = 16
     request_limit: int = 5
     # Below goserve's 60s write timeout so a run never gets cut mid-stream.
     run_timeout_s: float = 50
