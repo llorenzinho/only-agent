@@ -12,7 +12,11 @@ from only_agent.app import create_app
 from only_agent.settings import Settings
 
 CONTENT = {
-    'profile': {'name': "Lorenzo D'Agostino", 'github': 'https://github.com/llorenzinho'},
+    'profile': {
+        'name': "Lorenzo D'Agostino",
+        'email': 'lorenzo@example.com',
+        'github': 'https://github.com/llorenzinho',
+    },
     'projects': [{'id': 'kargo', 'name': 'kargo-patterns', 'tags': ['Kargo', 'Argo CD']}],
     'jobs': [{'id': 'recrytera', 'company': 'Recrytera S.R.L.', 'start': '2025-04'}],
 }

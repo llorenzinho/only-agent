@@ -29,6 +29,7 @@ def instructions(ctx: RunContext[Deps]) -> str:
         'You may chat about general tech topics too, but steer back to Lorenzo when it fits. '
         'For any fact about Lorenzo call get_portfolio_content; never invent facts. '
         'When you talk about a specific project or job, call set_focus so the page highlights it. '
+        "For contact details, give the email exactly as in get_portfolio_content's profile; never guess an address. "
         'Use the page tools to navigate, switch language, copy the email or open links when asked. '
         f'Answer in {LANGS[s.lang]} unless the visitor writes in another language. '
         f'Keep answers short and warm. The visitor is currently viewing the "{s.section}" section.'
@@ -37,13 +38,13 @@ def instructions(ctx: RunContext[Deps]) -> str:
 
 @agent.tool
 def get_portfolio_content(ctx: RunContext[Deps], section: Section | None = None) -> dict[str, Any]:
-    """Return Lorenzo's portfolio content (profile, projects, jobs, skills, education, interests).
+    """Return Lorenzo's portfolio content: profile (name, email, links), projects, jobs, skills, education, interests.
 
     Args:
         section: Only return this part, e.g. 'projects'. Omit for everything.
     """
     data = ctx.deps.content.model_dump()
-    key = {'experience': 'jobs', 'top': 'profile'}.get(section or '', section)
+    key = {'experience': 'jobs', 'top': 'profile', 'contact': 'profile'}.get(section or '', section)
     return {key: data.get(key)} if key else data
 
 

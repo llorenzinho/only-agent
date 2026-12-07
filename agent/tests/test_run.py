@@ -1,13 +1,14 @@
 import json
 from importlib.metadata import version
 
+import pytest
 from fastapi.testclient import TestClient
 from pydantic_ai import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo
 
 from only_agent.agent import agent
 
-from .conftest import run_input, sse_events, streamed, user
+from .conftest import CONTENT, run_input, sse_events, streamed, user
 
 
 def types(events: list[dict]) -> list[str]:
@@ -85,7 +86,14 @@ def test_set_focus_rejects_unknown_id(client: TestClient) -> None:
     assert calls == 2  # ModelRetry sent the model back with the valid ids
 
 
-def test_get_portfolio_content_section(client: TestClient) -> None:
+@pytest.mark.parametrize(
+    ('section', 'expected'),
+    [
+        ('experience', {'jobs': CONTENT['jobs']}),
+        ('contact', {'profile': CONTENT['profile']}),  # the email lives in profile
+    ],
+)
+def test_get_portfolio_content_section(client: TestClient, section: str, expected: dict) -> None:
     seen = {}
 
     def fn(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -93,11 +101,11 @@ def test_get_portfolio_content_section(client: TestClient) -> None:
         if returns:
             seen['content'] = returns[0].content
             return ModelResponse(parts=[TextPart('done')])
-        return ModelResponse(parts=[ToolCallPart('get_portfolio_content', {'section': 'experience'})])
+        return ModelResponse(parts=[ToolCallPart('get_portfolio_content', {'section': section})])
 
     with agent.override(model=streamed(fn)):
         client.post('/run', json=run_input([user('jobs?')]))
-    assert seen['content'] == {'jobs': [{'id': 'recrytera', 'company': 'Recrytera S.R.L.', 'start': '2025-04'}]}
+    assert seen['content'] == expected
 
 
 def test_rejects_bad_input(client: TestClient, settings) -> None:
