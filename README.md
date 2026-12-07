@@ -28,11 +28,11 @@ task check                         # lint, typecheck, test, build (agent, widget
 ## Embedding
 
 ```html
-<!-- Before your app's script, so window.onlyAgent exists when the app starts. -->
-<script src="https://your-host/agent/widget/v1/widget.js"></script>
+<!-- async: a cold agent never blocks the page. -->
+<script async src="https://your-host/agent/widget/v1/widget.js"></script>
 ```
 
-The widget derives the agent URL from its own `src`: it strips `/widget/v1/widget.js`. Your app then registers the page with `window.onlyAgent.register(host)`, which returns an unregister function. `widget/src/host.ts` has the types, and `widget/src/playground.ts` is a working example.
+The widget derives the agent URL from its own `src`: it strips `/widget/v1/widget.js`. Your app then registers the page with `window.onlyAgent.register(host)`, which returns an unregister function. The script is async, so if `window.onlyAgent` is still missing when your app starts, register on the `only-agent:ready` window event. `widget/src/host.ts` has the types, and `widget/src/playground.ts` is a working example.
 
 `v1` changes only with breaking changes, and releases replace the file in place. So the tag carries no `integrity` hash; serve it from your own origin or a host you trust.
 

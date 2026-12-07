@@ -14,6 +14,8 @@ const base = script?.src
   : (import.meta.env.VITE_AGENT_URL ?? 'http://localhost:8000');
 
 window.onlyAgent = api;
+// The script loads async: a host that mounted first registers on this event.
+window.dispatchEvent(new Event('only-agent:ready'));
 
 class OnlyAgentChat extends HTMLElement {
   connectedCallback() {
