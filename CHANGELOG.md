@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/llorenzinho/only-agent/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **agent:** give the model Lorenzo's email ([0df7c08](https://github.com/llorenzinho/only-agent/commit/0df7c086f5e3ea9c6adc7c12af31b45f415df45a))
+* **widget:** announce readiness for async embedding ([bcf0269](https://github.com/llorenzinho/only-agent/commit/bcf02691fdbaeb081ec41bf2d62eb4cbde54dc11))
+
 ## [1.1.0](https://github.com/llorenzinho/only-agent/compare/v1.0.0...v1.1.0) (2026-12-06)
 
 
